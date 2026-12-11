@@ -8,6 +8,7 @@ class AppBinding extends Bindings {
   void dependencies() {
     Get.put<RecentUsersController>(RecentUsersController(), permanent: true);
     Get.put<ModuleAdController>(ModuleAdController(), permanent: true);
+    Get.put<ModuleAdController>(ModuleAdController(), permanent: true);
     ModuleItemBinding().dependencies();
   }
 }

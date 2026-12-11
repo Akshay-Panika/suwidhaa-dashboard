@@ -9,6 +9,9 @@ import 'package:suwidhaa_dashboard/features/user/widget/user_card.dart';
 import '../../../core/utils/app_color.dart';
 import '../../auth/screen/auth_screen.dart';
 import '../../module/widget/module_card.dart';
+import '../../policy/widget/help_card.dart';
+import '../../policy/widget/privacy_card.dart';
+import '../../policy/widget/terms_card.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -28,6 +31,9 @@ class _MainScreenState extends State<MainScreen> {
     _MenuItem('Banner', Icons.image_rounded),
     _MenuItem('Ads', Icons.campaign_rounded),
     _MenuItem('Users', Icons.people_rounded),
+    _MenuItem('Help & Support', Icons.help_outline_rounded),
+    _MenuItem('Privacy Policy', Icons.privacy_tip_rounded), // 👈 NEW ITEM
+    _MenuItem('Terms & Conditions', Icons.gavel_rounded),
   ];
 
   Future<void> _logout() async {
@@ -284,6 +290,19 @@ class _MainScreenState extends State<MainScreen> {
         return UserCard(
           onBackToDashboard: () => setState(() => _selectedIndex = 0),
         );
+      case 5:
+        return HelpCard(
+          onBackToDashboard: () => setState(() => _selectedIndex = 0),
+        );
+      case 6: // 👈 NEW CASE
+        return PrivacyCard(
+          onBackToDashboard: () => setState(() => _selectedIndex = 0),
+        );
+      case 7: // 👈 NEW CASE (agar Privacy 6 par hai)
+        return TermsCard(
+          onBackToDashboard: () => setState(() => _selectedIndex = 0),
+        );
+
       default:
         return DashboardCard(
           onOpenBanners: () => setState(() => _selectedIndex = 2),
