@@ -1,15 +1,21 @@
+
 import 'package:flutter/material.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
+
 import '../../../core/utils/app_color.dart';
 import '../../../core/widget/flutter_toast.dart';
+
 import '../binding/privacy_binding.dart';
 import '../controller/privacy_controller.dart';
-import '../model/privacy_model.dart';
 
 class PrivacyCard extends StatefulWidget {
   final VoidCallback? onBackToDashboard;
 
-  const PrivacyCard({super.key, this.onBackToDashboard});
+  const PrivacyCard({
+    super.key,
+    this.onBackToDashboard,
+  });
 
   @override
   State<PrivacyCard> createState() => _PrivacyCardState();
@@ -18,67 +24,151 @@ class PrivacyCard extends StatefulWidget {
 class _PrivacyCardState extends State<PrivacyCard> {
   late final PrivacyController _controller;
 
-  // Header Form
-  final TextEditingController _headerTitleCtrl = TextEditingController();
-  final TextEditingController _headerSubtitleCtrl = TextEditingController();
+  final TextEditingController _scriptCtrl = TextEditingController();
 
-  // Policy Form
-  final TextEditingController _indexCtrl = TextEditingController();
-  final TextEditingController _titleCtrl = TextEditingController();
-  final TextEditingController _descCtrl = TextEditingController();
+  Worker? _privacyWorker;
 
-  int? _editingPolicyId;
+  String _previewScript = '';
 
   @override
   void initState() {
     super.initState();
+
     if (!Get.isRegistered<PrivacyController>()) {
       PrivacyBinding().dependencies();
     }
+
     _controller = Get.find<PrivacyController>();
 
-    // Fill header form when data loads
-    ever(_controller.header, (val) {
-      if (val != null) {
-        _headerTitleCtrl.text = val.title;
-        _headerSubtitleCtrl.text = val.subtitle;
+    _privacyWorker = ever(_controller.privacy, (value) {
+      if (value != null && mounted) {
+        _scriptCtrl.text = value.script;
+
+        setState(() {
+          _previewScript = value.script;
+        });
       }
     });
+
+    // Existing data already loaded
+    if (_controller.privacy.value != null) {
+      _scriptCtrl.text = _controller.privacy.value!.script;
+      _previewScript = _controller.privacy.value!.script;
+    }
   }
 
   @override
   void dispose() {
-    _headerTitleCtrl.dispose();
-    _headerSubtitleCtrl.dispose();
-    _indexCtrl.dispose();
-    _titleCtrl.dispose();
-    _descCtrl.dispose();
+    _privacyWorker?.dispose();
+    _scriptCtrl.dispose();
     super.dispose();
   }
 
-  void _resetPolicyForm() {
+  Future<void> _savePrivacy() async {
+    if (_scriptCtrl.text.trim().isEmpty) {
+      FlutterToast.error('Please enter privacy policy script');
+      return;
+    }
+
+    final success = await _controller.savePrivacy(
+      _scriptCtrl.text,
+    );
+
+    if (success && mounted) {
+      setState(() {
+        _previewScript = _scriptCtrl.text;
+      });
+    }
+  }
+
+  void _resetScript() {
+    final savedScript = _controller.privacy.value?.script ?? '';
+
+    _scriptCtrl.text = savedScript;
+
     setState(() {
-      _editingPolicyId = null;
-      _indexCtrl.clear();
-      _titleCtrl.clear();
-      _descCtrl.clear();
+      _previewScript = savedScript;
     });
   }
 
-  void _editPolicy(PrivacyPolicyItem item) {
-    setState(() {
-      _editingPolicyId = item.id;
-      _indexCtrl.text = item.index.toString();
-      _titleCtrl.text = item.title;
-      _descCtrl.text = item.description;
-    });
+  MarkdownStyleSheet get _markdownStyle {
+    const textStyle = TextStyle(
+      fontSize: 15,
+      fontFamily: 'Poppins',
+      color: Colors.black87,
+      height: 1.6,
+    );
+
+    const headingStyle = TextStyle(
+      fontSize: 15,
+      fontFamily: 'Poppins',
+      fontWeight: FontWeight.bold,
+      color: Colors.black,
+      height: 1.6,
+    );
+
+    return MarkdownStyleSheet(
+      p: textStyle,
+      h1: headingStyle,
+      h2: headingStyle,
+      h3: headingStyle,
+      h4: headingStyle,
+      h5: headingStyle,
+      h6: headingStyle,
+      listBullet: textStyle,
+      strong: const TextStyle(
+        fontWeight: FontWeight.bold,
+        color: Colors.black,
+      ),
+      em: const TextStyle(
+        fontStyle: FontStyle.italic,
+      ),
+      blockquote: textStyle.copyWith(
+        color: Colors.black54,
+      ),
+      code: const TextStyle(
+        fontSize: 14,
+        fontFamily: 'monospace',
+        color: Colors.black87,
+      ),
+      horizontalRuleDecoration: const BoxDecoration(
+        border: Border(
+          top: BorderSide(
+            color: Colors.black12,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title, IconData icon) {
+    return Row(
+      children: [
+        Icon(
+          icon,
+          color: AppColor.deepPrimary,
+          size: 20,
+        ),
+        const SizedBox(width: 9),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: AppColor.deepPrimary,
+          ),
+        ),
+      ],
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Obx(() {
       if (_controller.isLoading.value) {
-        return const Center(child: CircularProgressIndicator());
+        return const Center(
+          child: CircularProgressIndicator(),
+        );
       }
 
       return Padding(
@@ -86,231 +176,245 @@ class _PrivacyCardState extends State<PrivacyCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // HEADER
             Row(
               children: [
                 IconButton(
                   onPressed: widget.onBackToDashboard ?? () {},
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColor.deepPrimary),
+                  icon: const Icon(
+                    Icons.arrow_back_ios_new_rounded,
+                    size: 18,
+                    color: AppColor.deepPrimary,
+                  ),
                 ),
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
                     'Privacy Policy Manager',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColor.deepPrimary),
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800,
+                      color: AppColor.deepPrimary,
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
+
+            const SizedBox(height: 22),
+
+            // MAIN CONTENT
             Expanded(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ================= LEFT SIDE: APP PREVIEW =================
+                  // LEFT SIDE - LIVE PREVIEW
+                  Expanded(
+                    flex: 5,
+                    child: Card(
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        side: const BorderSide(
+                          color: AppColor.border,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: _sectionTitle(
+                              'App Preview',
+                              Icons.visibility_outlined,
+                            ),
+                          ),
+
+                          const Divider(height: 1),
+
+                          Expanded(
+                            child: Container(
+                              width: double.infinity,
+                              color: Colors.white,
+                              child: _previewScript.trim().isEmpty
+                                  ? const Center(
+                                child: Text(
+                                  'Your privacy policy preview will appear here.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              )
+                                  : SingleChildScrollView(
+                                padding: const EdgeInsets.all(24),
+                                child: MarkdownBody(
+                                  data: _previewScript,
+                                  styleSheet: _markdownStyle,
+                                  selectable: true,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(width: 18),
+
+                  // RIGHT SIDE - SCRIPT EDITOR
                   Expanded(
                     flex: 4,
                     child: Card(
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
-                        side: const BorderSide(color: AppColor.border),
-                      ),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text("App Preview", style: TextStyle(fontWeight: FontWeight.bold, color: Colors.grey)),
-                            const SizedBox(height: 16),
-
-                            // Top Blue Header Card
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [Color(0xFF4A6CF7), Color(0xFF6A8BFF)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(Icons.privacy_tip_rounded, color: Colors.white, size: 30),
-                                  const SizedBox(height: 14),
-                                  Text(
-                                    _controller.header.value?.title ?? 'Your Privacy Matters',
-                                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    _controller.header.value?.subtitle ?? 'We respect your privacy...',
-                                    style: TextStyle(color: Colors.white.withOpacity(0.9), fontSize: 13),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-
-                            // Policy List Preview
-                            ..._controller.policies.map((item) => Container(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: AppColor.border),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('${item.index}. ${item.title}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                                  const SizedBox(height: 6),
-                                  Text(item.description, style: const TextStyle(fontSize: 13, color: AppColor.textSecondary)),
-                                ],
-                              ),
-                            )),
-                          ],
+                        side: const BorderSide(
+                          color: AppColor.border,
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-
-                  // ================= RIGHT SIDE: FORMS =================
-                  Expanded(
-                    flex: 3,
-                    child: Card(
-                      elevation: 0,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: const BorderSide(color: AppColor.border),
-                      ),
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(24),
+                      child: Padding(
+                        padding: const EdgeInsets.all(22),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // HEADER FORM
-                            const Text('Top Card (Header)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _headerTitleCtrl,
-                              decoration: const InputDecoration(labelText: 'Header Title', border: OutlineInputBorder()),
+                            _sectionTitle(
+                              'Privacy Policy Script',
+                              Icons.description_outlined,
                             ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _headerSubtitleCtrl,
-                              maxLines: 2,
-                              decoration: const InputDecoration(labelText: 'Header Subtitle', border: OutlineInputBorder()),
-                            ),
-                            const SizedBox(height: 12),
-                            ElevatedButton(
-                              onPressed: _controller.isSubmitting.value
-                                  ? null
-                                  : () {
-                                if (_headerTitleCtrl.text.isEmpty) return FlutterToast.error('Title required');
-                                _controller.updateHeader(_headerTitleCtrl.text, _headerSubtitleCtrl.text);
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColor.deepPrimary,
-                                foregroundColor: AppColor.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+
+                            const SizedBox(height: 10),
+
+                            const Text(
+                              'Paste your complete privacy policy below. '
+                                  'Markdown formatting is supported.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey,
+                                height: 1.5,
                               ),
-                              child: const Text('Update Header'),
                             ),
 
-                            const Divider(height: 40, thickness: 1),
+                            const SizedBox(height: 18),
 
-                            // POLICY FORM
-                            Text(
-                              _editingPolicyId == null ? 'Add New Policy' : 'Edit Policy',
-                              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                            ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _indexCtrl,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(labelText: 'Index (1, 2, 3...)', border: OutlineInputBorder()),
-                            ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _titleCtrl,
-                              decoration: const InputDecoration(labelText: 'Policy Title', border: OutlineInputBorder()),
-                            ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _descCtrl,
-                              maxLines: 3,
-                              decoration: const InputDecoration(labelText: 'Description', border: OutlineInputBorder()),
-                            ),
-                            const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                if (_editingPolicyId != null) ...[
-                                  Expanded(
-                                    child: OutlinedButton(
-                                      onPressed: _resetPolicyForm,
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: AppColor.textPrimary,
-                                        padding: const EdgeInsets.symmetric(vertical: 16),
-                                      ),
-                                      child: const Text('Cancel'),
+                            // SCRIPT FIELD
+                            Expanded(
+                              child: TextField(
+                                controller: _scriptCtrl,
+                                expands: true,
+                                minLines: null,
+                                maxLines: null,
+                                keyboardType: TextInputType.multiline,
+                                textAlignVertical: TextAlignVertical.top,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontFamily: 'monospace',
+                                  height: 1.6,
+                                  color: Colors.black87,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText:
+                                  '# Privacy Policy\n\n'
+                                      '**Last Updated:** December 13, 2026\n\n'
+                                      '## 1. Information We Collect\n\n'
+                                      'Write your complete policy here...',
+                                  hintStyle: const TextStyle(
+                                    color: Colors.grey,
+                                    fontSize: 12,
+                                  ),
+                                  filled: true,
+                                  fillColor: const Color(0xFFF8F9FC),
+                                  contentPadding: const EdgeInsets.all(16),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(
+                                      color: AppColor.border,
                                     ),
                                   ),
-                                  const SizedBox(width: 10),
-                                ],
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(
+                                      color: AppColor.border,
+                                    ),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(
+                                      color: AppColor.primary,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                ),
+                                onChanged: (value) {
+                                  setState(() {
+                                    _previewScript = value;
+                                  });
+                                },
+                              ),
+                            ),
+
+                            const SizedBox(height: 16),
+
+                            // ACTION BUTTONS
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: _resetScript,
+                                    icon: const Icon(
+                                      Icons.refresh,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Reset'),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor:
+                                      AppColor.deepPrimary,
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 16,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+
+                                const SizedBox(width: 12),
+
                                 Expanded(
                                   flex: 2,
-                                  child: ElevatedButton(
-                                    onPressed: _controller.isSubmitting.value
+                                  child: ElevatedButton.icon(
+                                    onPressed:
+                                    _controller.isSubmitting.value
                                         ? null
-                                        : () {
-                                      if (_indexCtrl.text.isEmpty || _titleCtrl.text.isEmpty) {
-                                        return FlutterToast.error('Index and Title required');
-                                      }
-                                      _controller.savePolicy(
-                                        id: _editingPolicyId,
-                                        index: int.tryParse(_indexCtrl.text) ?? 1,
-                                        title: _titleCtrl.text,
-                                        description: _descCtrl.text,
-                                      ).then((_) => _resetPolicyForm());
-                                    },
+                                        : _savePrivacy,
+                                    icon: _controller.isSubmitting.value
+                                        ? const SizedBox(
+                                      height: 18,
+                                      width: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                        : const Icon(
+                                      Icons.save_rounded,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Save Script'),
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: AppColor.primary,
                                       foregroundColor: AppColor.white,
-                                      padding: const EdgeInsets.symmetric(vertical: 16),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 16,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                        BorderRadius.circular(10),
+                                      ),
                                     ),
-                                    child: Text(_editingPolicyId == null ? 'Save Policy' : 'Update Policy'),
                                   ),
                                 ),
                               ],
                             ),
-
-                            const Divider(height: 40, thickness: 1),
-
-                            // EXISTING POLICIES LIST
-                            const Text('Existing Policies', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                            const SizedBox(height: 10),
-                            ..._controller.policies.map((item) => ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              title: Text('${item.index}. ${item.title}', maxLines: 1, overflow: TextOverflow.ellipsis),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(Icons.edit, color: Colors.blue),
-                                    onPressed: () => _editPolicy(item),
-                                  ),
-                                  IconButton(
-                                    icon: const Icon(Icons.delete, color: Colors.red),
-                                    onPressed: () => _controller.deletePolicy(item.id),
-                                  ),
-                                ],
-                              ),
-                            )),
                           ],
                         ),
                       ),

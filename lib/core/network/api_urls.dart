@@ -23,16 +23,16 @@ class ApiUrls {
   static String helpUpdate(int id) => 'v1/policy/help/update/$id/';
   static String helpDelete(int id) => 'v1/policy/help/delete/$id/';
 
-  // Privacy APIs
+// Privacy APIs
   static const String privacyGet = 'v1/policy/privacy/get/';
-  static const String privacyHeader = 'v1/policy/privacy/header/';
   static const String privacyCreate = 'v1/policy/privacy/create/';
-  static const String privacyUpdate = 'v1/policy/privacy/update/';
-  static const String privacyDelete = 'v1/policy/privacy/delete/';
+  static String privacyUpdate(int id) => 'v1/policy/privacy/update/$id/';
+  static String privacyDelete(int id) => 'v1/policy/privacy/delete/$id/';
 
+
+// Terms & Conditions APIs
   static const String termsGet = 'v1/policy/terms/get/';
-  static const String termsHeader = 'v1/policy/terms/header/';
   static const String termsCreate = 'v1/policy/terms/create/';
-  static const String termsUpdate = 'v1/policy/terms/update/';
-  static const String termsDelete = 'v1/policy/terms/delete/';
+  static String termsUpdate(int id) => 'v1/policy/terms/update/$id/';
+  static String termsDelete(int id) => 'v1/policy/terms/delete/$id/';
 }

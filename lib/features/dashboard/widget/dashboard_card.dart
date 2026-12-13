@@ -85,7 +85,7 @@ class _DashboardCardState extends State<DashboardCard> {
       title: 'E-Commerce',
       subtitle: 'Online Shopping',
       icon: Icons.shopping_bag_rounded,
-      url: null,
+      url: 'https://suwidhaa-ecommerce-dashboard.web.app/',
     ),
     _ServiceItem(
       title: 'OTT',
