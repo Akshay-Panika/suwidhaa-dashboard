@@ -9,6 +9,7 @@ import 'package:suwidhaa_dashboard/features/user/widget/user_card.dart';
 import '../../../core/utils/app_color.dart';
 import '../../auth/screen/auth_screen.dart';
 import '../../module/widget/module_card.dart';
+import '../../policy/widget/delete_policy_card.dart';
 import '../../policy/widget/help_card.dart';
 import '../../policy/widget/privacy_card.dart';
 import '../../policy/widget/terms_card.dart';
@@ -34,6 +35,7 @@ class _MainScreenState extends State<MainScreen> {
     _MenuItem('Help & Support', Icons.help_outline_rounded),
     _MenuItem('Privacy Policy', Icons.privacy_tip_rounded), // 👈 NEW ITEM
     _MenuItem('Terms & Conditions', Icons.gavel_rounded),
+    _MenuItem('Delete Policy', Icons.gavel_rounded),
   ];
 
   Future<void> _logout() async {
@@ -300,6 +302,10 @@ class _MainScreenState extends State<MainScreen> {
         );
       case 7: // 👈 NEW CASE (agar Privacy 6 par hai)
         return TermsCard(
+          onBackToDashboard: () => setState(() => _selectedIndex = 0),
+        );
+      case 8: // 👈 NEW CASE (agar Privacy 6 par hai)
+        return DeletePolicyCard(
           onBackToDashboard: () => setState(() => _selectedIndex = 0),
         );
 

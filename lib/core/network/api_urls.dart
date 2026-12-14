@@ -35,4 +35,10 @@ class ApiUrls {
   static const String termsCreate = 'v1/policy/terms/create/';
   static String termsUpdate(int id) => 'v1/policy/terms/update/$id/';
   static String termsDelete(int id) => 'v1/policy/terms/delete/$id/';
+
+  // Delete Policy APIs
+  static const String deletePolicyGet = 'v1/policy/delete/get/';
+  static const String deletePolicyCreate = 'v1/policy/delete/create/';
+  static String deletePolicyUpdate(int id) => 'v1/policy/delete/update/$id/';
+  static String deletePolicyDelete(int id) => 'v1/policy/delete/delete/$id/';
 }
